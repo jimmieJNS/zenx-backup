@@ -32,5 +32,5 @@ Pull requests are welcome. Please keep changes focused, test them on a clean Zen
 
 ## License
 
-**Proposed license: GNU General Public License v2.0** (the same licence Zen Cart itself uses) — see [LICENSE](LICENSE). This license has **not been confirmed yet**; it is the proposal for the project owner to confirm before the first public release.
+Licensed under the **GNU General Public License v2.0** (the same licence Zen Cart itself uses) — see [LICENSE](LICENSE).
 
