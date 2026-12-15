@@ -15,7 +15,7 @@ function jns_bk_save($key, $value) {
             . " (configuration_title, configuration_key, configuration_value, configuration_description,"
             . " configuration_group_id, sort_order, date_added) VALUES ('" . zen_db_input($key) . "', '"
             . zen_db_input($key) . "', '" . zen_db_input($value)
-            . "', 'Managed on Tools > Backup.', 905, 10, NOW())");
+            . "', 'Managed on Tools > Backup.', 0, 10, NOW())");
     } else {
         $db->Execute("UPDATE " . TABLE_CONFIGURATION . " SET configuration_value = '"
             . zen_db_input($value) . "' WHERE configuration_key = '" . zen_db_input($key) . "'");
@@ -111,9 +111,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             (string)max(1, min(365, (int)($_POST['retention_count'] ?? 7))));
         jns_bk_save('JNS_BACKUP_RETENTION_DAYS',
             (string)max(0, min(3650, (int)($_POST['retention_days'] ?? 30))));
-        $tz = trim((string)($_POST['timezone'] ?? 'America/New_York'));
+        $tz = trim((string)($_POST['timezone'] ?? ''));
         jns_bk_save('JNS_BACKUP_TIMEZONE',
-            in_array($tz, timezone_identifiers_list(), true) ? $tz : 'America/New_York');
+            ($tz === '' || in_array($tz, timezone_identifiers_list(), true)) ? $tz : '');
         $db->Execute("DELETE FROM " . TABLE_DB_CACHE);
         $messageStack->add_session('Backup settings saved.', 'success');
     }

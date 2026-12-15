@@ -83,8 +83,9 @@ class JnsBackupManager
 
     public static function timezone(): string
     {
-        $tz = self::setting('JNS_BACKUP_TIMEZONE', 'America/New_York');
-        return in_array($tz, timezone_identifiers_list(), true) ? $tz : 'America/New_York';
+        $tz = self::setting('JNS_BACKUP_TIMEZONE', '');
+        return in_array($tz, timezone_identifiers_list(), true)
+            ? $tz : (date_default_timezone_get() ?: 'UTC');
     }
 
     private static function now(): DateTimeImmutable
