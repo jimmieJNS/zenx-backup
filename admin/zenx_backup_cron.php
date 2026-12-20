@@ -22,30 +22,30 @@ if (!is_file($configure)) {
     exit(1);
 }
 require $configure;
-require __DIR__ . '/includes/classes/JnsBackupManager.php';
+require __DIR__ . '/includes/classes/ZenxBackupManager.php';
 
 $opts = getopt('', ['check', 'run', 'type::', 'images::', 'label::']);
 
 try {
     if (isset($opts['check'])) {
-        $due = JnsBackupManager::scheduledDue();
+        $due = ZenxBackupManager::scheduledDue();
         if ($due === null) {
             echo "No scheduled backup due.\n";
             exit(0);
         }
-        $result = JnsBackupManager::create($due['type'], $due['include_images'], 'scheduled');
-        JnsBackupManager::markScheduledDone($due['date']);
+        $result = ZenxBackupManager::create($due['type'], $due['include_images'], 'scheduled');
+        ZenxBackupManager::markScheduledDone($due['date']);
         echo 'Scheduled backup created: ' . $result['name'] . ' ('
-            . JnsBackupManager::humanSize($result['size']) . ")\n";
+            . ZenxBackupManager::humanSize($result['size']) . ")\n";
         exit(0);
     }
     if (isset($opts['run'])) {
         $type = (string)($opts['type'] ?? 'full');
         $images = ($opts['images'] ?? '1') !== '0';
         $label = preg_replace('/[^a-z-]/', '', (string)($opts['label'] ?? 'manual')) ?: 'manual';
-        $result = JnsBackupManager::create($type, $images, $label);
+        $result = ZenxBackupManager::create($type, $images, $label);
         echo 'Backup created: ' . $result['name'] . ' ('
-            . JnsBackupManager::humanSize($result['size']) . ') sha256 '
+            . ZenxBackupManager::humanSize($result['size']) . ') sha256 '
             . $result['sha256'] . "\n";
         if (!empty($result['pruned'])) {
             echo 'Pruned by retention: ' . implode(', ', $result['pruned']) . "\n";

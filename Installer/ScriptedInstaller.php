@@ -18,32 +18,110 @@ class ScriptedInstaller extends ScriptedInstallBase
             'JNS_BACKUP_SCHEDULE_IMAGES' => ['Schedule Includes Images', '1'],
             'JNS_BACKUP_RETENTION_COUNT' => ['Retention: Keep Newest Backups', '7'],
             'JNS_BACKUP_RETENTION_DAYS' => ['Retention: Delete Older Than Days (0=count only)', '30'],
-            'JNS_BACKUP_TIMEZONE' => ['Backup Timezone (blank = server timezone)', ''],
+            'JNS_BACKUP_TIMEZONE' => ['Backup Timezone (blank = store timezone)', ''],
         ];
+    }
+
+    /**
+     * v1.0.1 rename migration. Releases up to v1.0.0 shipped under
+     * the legacy plugin folder/identity named in $legacy below;
+     * v1.0.1 ships as ZenxBackup with zenx_* names throughout.
+     * Configuration keys and zenx_ tables did not change, so all
+     * merchant settings and data carry over untouched. This moves
+     * the legacy plugin registration history and admin-profile
+     * access to the new names, removes the legacy registration and
+     * admin page, and rewrites stored set_function/use_function
+     * references that named legacy helpers. The legacy strings in
+     * this one method are kept solely to find and migrate them.
+     * After installing v1.0.1 the old plugin folder can be
+     * deleted and update any cron path to the new folder/version.
+     */
+    private function migrateRenamedPlugin(): void
+    {
+        global $db;
+        $legacy = [
+            'unique_key' => 'JnsBackup',
+            'page_keys' => ['toolsJnsBackup' => 'toolsZenxBackup'],
+            'stored_refs' => ['jns_bk_' => 'zenx_bk_', 'jns_backup' => 'zenx_backup', 'JnsBackup' => 'ZenxBackup'],
+        ];
+        $prefix = defined('DB_PREFIX') ? (string)DB_PREFIX : '';
+        $tableExists = static function (string $table) use ($db): bool {
+            $check = $db->Execute("SHOW TABLES LIKE '" . str_replace('_', '\\_', $table) . "'");
+            return !$check->EOF;
+        };
+        $versionsTable = $prefix . 'plugin_control_versions';
+        if ($tableExists($versionsTable)) {
+            $db->Execute("UPDATE `" . $versionsTable . "` SET unique_key = 'ZenxBackup'"
+                . " WHERE unique_key = '" . zen_db_input($legacy['unique_key']) . "'");
+        }
+        $pluginTable = defined('TABLE_PLUGIN_CONTROL')
+            ? TABLE_PLUGIN_CONTROL
+            : $prefix . 'plugin_control';
+        if ($tableExists($pluginTable)) {
+            $db->Execute("DELETE FROM `" . $pluginTable . "` WHERE unique_key = '"
+                . zen_db_input($legacy['unique_key']) . "'");
+        }
+        $profilesTable = defined('TABLE_ADMIN_PAGES_TO_PROFILES')
+            ? TABLE_ADMIN_PAGES_TO_PROFILES
+            : $prefix . 'admin_pages_to_profiles';
+        if ($tableExists($profilesTable)) {
+            foreach ($legacy['page_keys'] as $oldKey => $newKey) {
+                $db->Execute("INSERT IGNORE INTO `" . $profilesTable . "` (profile_id, page_key)"
+                    . " SELECT profile_id, '" . zen_db_input($newKey) . "' FROM `" . $profilesTable . "`"
+                    . " WHERE page_key = '" . zen_db_input($oldKey) . "'");
+                $db->Execute("DELETE FROM `" . $profilesTable . "` WHERE page_key = '"
+                    . zen_db_input($oldKey) . "'");
+            }
+        }
+        if (function_exists('zen_deregister_admin_pages')) {
+            zen_deregister_admin_pages(array_keys($legacy['page_keys']));
+        }
+        $configTable = defined('TABLE_CONFIGURATION')
+            ? TABLE_CONFIGURATION
+            : $prefix . 'configuration';
+        if ($tableExists($configTable) && !empty($legacy['stored_refs'])) {
+            $where = [];
+            foreach (array_keys($legacy['stored_refs']) as $oldRef) {
+                $where[] = "INSTR(set_function, '" . zen_db_input($oldRef) . "') > 0";
+                $where[] = "INSTR(use_function, '" . zen_db_input($oldRef) . "') > 0";
+            }
+            $rows = $db->Execute("SELECT configuration_id, set_function, use_function FROM `"
+                . $configTable . "` WHERE " . implode(' OR ', $where));
+            while (!$rows->EOF) {
+                $setFunction = str_replace(array_keys($legacy['stored_refs']),
+                    array_values($legacy['stored_refs']), (string)($rows->fields['set_function'] ?? ''));
+                $useFunction = str_replace(array_keys($legacy['stored_refs']),
+                    array_values($legacy['stored_refs']), (string)($rows->fields['use_function'] ?? ''));
+                $db->Execute("UPDATE `" . $configTable . "` SET set_function = '"
+                    . zen_db_input($setFunction) . "', use_function = '"
+                    . zen_db_input($useFunction) . "' WHERE configuration_id = "
+                    . (int)$rows->fields['configuration_id']);
+                $rows->MoveNext();
+            }
+        }
     }
 
     protected function executeInstall()
     {
+        $this->migrateRenamedPlugin();
         global $db;
-        // Hidden configuration group, found by title (never claim a fixed
-        // id: another plugin may already own any given number).
-        $group = $db->Execute("SELECT configuration_group_id FROM " . TABLE_CONFIGURATION_GROUP
-            . " WHERE configuration_group_title = 'zenX Backup' ORDER BY configuration_group_id LIMIT 1");
-        if ($group->EOF) {
+        // Hidden configuration group resolved by title so a group id
+        // already used by another plugin is never hijacked.
+        $groupId = 0;
+        $check = $db->Execute("SELECT configuration_group_id FROM " . TABLE_CONFIGURATION_GROUP
+            . " WHERE configuration_group_title = 'zenX Backup' LIMIT 1");
+        if (!$check->EOF) {
+            $groupId = (int)$check->fields['configuration_group_id'];
+        } else {
             $db->Execute("INSERT INTO " . TABLE_CONFIGURATION_GROUP
                 . " (configuration_group_title, configuration_group_description, sort_order, visible)"
-                . " VALUES ('zenX Backup', 'Site files + database backup settings (Tools > Backup)', 0, 0)");
+                . " VALUES ('zenX Backup', 'Site files + database backup settings (Tools > Backup)', 905, 0)");
             $groupId = (int)$db->Insert_ID();
-        } else {
-            $groupId = (int)$group->fields['configuration_group_id'];
         }
+        $db->Execute("UPDATE " . TABLE_CONFIGURATION_GROUP
+            . " SET visible = 0 WHERE configuration_group_id = " . $groupId);
         $sort = 10;
         foreach (self::settingDefs() as $key => [$title, $default]) {
-            $exists = $db->Execute("SELECT configuration_id FROM " . TABLE_CONFIGURATION
-                . " WHERE configuration_key = '" . $db->prepare_input($key) . "' LIMIT 1");
-            if (!$exists->EOF) {
-                continue; // keep the merchant's existing value
-            }
             $this->addConfigurationKey($key, [
                 'configuration_title' => $title,
                 'configuration_value' => $default,
@@ -52,19 +130,22 @@ class ScriptedInstaller extends ScriptedInstallBase
                 'sort_order' => $sort++,
             ]);
         }
-        zen_deregister_admin_pages(['toolsJnsBackup']);
-        zen_register_admin_page('toolsJnsBackup', 'BOX_TOOLS_JNS_BACKUP',
-            'FILENAME_JNS_BACKUP', '', 'tools', 'Y', 20);
+        zen_deregister_admin_pages(['toolsZenxBackup']);
+        zen_register_admin_page('toolsZenxBackup', 'BOX_TOOLS_ZENX_BACKUP',
+            'FILENAME_ZENX_BACKUP', '', 'tools', 'Y', 20);
         $db->Execute("INSERT IGNORE INTO " . TABLE_ADMIN_PAGES_TO_PROFILES . " (profile_id, page_key)"
-            . " SELECT DISTINCT profile_id, 'toolsJnsBackup' FROM " . TABLE_ADMIN_PAGES_TO_PROFILES
+            . " SELECT DISTINCT profile_id, 'toolsZenxBackup' FROM " . TABLE_ADMIN_PAGES_TO_PROFILES
             . " WHERE page_key IN ('toolsJnsReportPrice', 'toolsJnsTemplateSettings')");
-        $db->Execute("INSERT IGNORE INTO " . TABLE_ADMIN_PAGES_TO_PROFILES . " (profile_id, page_key) VALUES (1, 'toolsJnsBackup')");
+        $db->Execute("INSERT IGNORE INTO " . TABLE_ADMIN_PAGES_TO_PROFILES
+            . " (profile_id, page_key) VALUES (1, 'toolsZenxBackup')");
         parent::executeInstall();
     }
 
-    protected function executeUpgrade($oldVersion)
+
+    protected function executeUpgrade($oldVersion = null)
     {
-        // Idempotent: adds any new settings/pages, keeps existing values.
+        // Rename release: migrate the pre-rename registration, then
+        // run the idempotent install steps (settings/data preserved).
         $this->executeInstall();
         parent::executeUpgrade($oldVersion);
     }
@@ -72,12 +153,8 @@ class ScriptedInstaller extends ScriptedInstallBase
     protected function executeUninstall()
     {
         // Backup archives are kept on uninstall; delete them by hand if wanted.
-        zen_deregister_admin_pages(['toolsJnsBackup']);
+        zen_deregister_admin_pages(['toolsZenxBackup']);
         $this->deleteConfigurationKeys(array_keys(self::settingDefs()));
-        global $db;
-        $db->Execute("DELETE FROM " . TABLE_CONFIGURATION_GROUP
-            . " WHERE configuration_group_title = 'zenX Backup'"
-            . " AND configuration_group_description = 'Site files + database backup settings (Tools > Backup)'");
         parent::executeUninstall();
     }
 }

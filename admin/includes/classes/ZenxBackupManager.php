@@ -12,7 +12,7 @@
  *   database.sql       mysqldump output (full + database types)
  *   site/...           store files (full + files types), cache/logs excluded
  */
-class JnsBackupManager
+class ZenxBackupManager
 {
     public const TYPES = ['full', 'database', 'files'];
 
@@ -24,7 +24,7 @@ class JnsBackupManager
             return rtrim(DIR_FS_CATALOG, '/') . '/';
         }
         // admin/includes/classes -> web root is 7 levels up in zc_plugins layout:
-        // classes/includes/admin/v1.0.0/JnsBackup/zc_plugins/<web>
+        // classes/includes/admin/v1.0.0/ZenxBackup/zc_plugins/<web>
         return dirname(__DIR__, 7) . '/';
     }
 
@@ -83,9 +83,8 @@ class JnsBackupManager
 
     public static function timezone(): string
     {
-        $tz = self::setting('JNS_BACKUP_TIMEZONE', '');
-        return in_array($tz, timezone_identifiers_list(), true)
-            ? $tz : (date_default_timezone_get() ?: 'UTC');
+        $tz = self::setting('JNS_BACKUP_TIMEZONE', date_default_timezone_get());
+        return in_array($tz, timezone_identifiers_list(), true) ? $tz : date_default_timezone_get();
     }
 
     private static function now(): DateTimeImmutable
@@ -454,4 +453,10 @@ class JnsBackupManager
         }
         return ($i === 0 ? (string)$bytes : number_format($size, 1)) . ' ' . $units[$i];
     }
+}
+
+// Legacy class-name alias so companion plugins/templates that
+// still reference the pre-rename name keep working.
+if (!class_exists('JnsBackupManager', false)) {
+    class_alias('ZenxBackupManager', 'JnsBackupManager');
 }
