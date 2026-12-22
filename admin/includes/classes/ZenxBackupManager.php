@@ -83,8 +83,8 @@ class ZenxBackupManager
 
     public static function timezone(): string
     {
-        $tz = self::setting('JNS_BACKUP_TIMEZONE', date_default_timezone_get());
-        return in_array($tz, timezone_identifiers_list(), true) ? $tz : date_default_timezone_get();
+        $tz = self::setting('JNS_BACKUP_TIMEZONE', 'America/New_York');
+        return in_array($tz, timezone_identifiers_list(), true) ? $tz : 'America/New_York';
     }
 
     private static function now(): DateTimeImmutable

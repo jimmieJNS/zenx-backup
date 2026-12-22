@@ -1,4 +1,4 @@
-# zenX Backup v1.0.2
+# zenX Backup v1.0.3
 
 Site files + database backups for Zen Cart 2.2.x, managed in admin at
 **Tools > zenX Backup**.
@@ -45,7 +45,11 @@ password is passed to mysqldump via environment, never on the command line.
 Uninstalling the plugin keeps the backup archives; delete them by hand
 if you no longer want them.
 
+## Upgrading to v1.0.3
+
+Copy the new `ZenxBackup` folder into `zc_plugins/`, upgrade in Admin > Plugins > Plugin Manager, then delete the old version folder. Settings, configuration keys and backup archives carry over untouched — v1.0.3 is an admin layout cleanup only (tabbed Overview & Create / Backups / Schedule & Retention pages). Update any cron path to `zc_plugins/ZenxBackup/v1.0.3/admin/zenx_backup_cron.php --check`.
+
 ## Upgrading from v1.0.0 or earlier (plugin renamed in v1.0.1)
 
-Copy the `ZenxBackup` folder into `zc_plugins/`, then install **zenX Backup** v1.0.2 from Admin > Plugins > Plugin Manager. Do not uninstall the old plugin first. The installer migrates the old registration, admin page and profile grants; configuration keys, settings and data are unchanged. Once v1.0.2 shows installed and enabled, delete the old plugin folder from `zc_plugins/`.
-Update any cron path to `zc_plugins/ZenxBackup/v1.0.2/admin/zenx_backup_cron.php --check`.
+Copy the `ZenxBackup` folder into `zc_plugins/`, then install **zenX Backup** v1.0.1 from Admin > Plugins > Plugin Manager. Do not uninstall the old plugin first. The installer migrates the old registration, admin page and profile grants; configuration keys, settings and data are unchanged. Once v1.0.1 shows installed and enabled, delete the old plugin folder from `zc_plugins/`.
+Update any cron path to `zc_plugins/ZenxBackup/v1.0.1/admin/zenx_backup_cron.php --check`.
