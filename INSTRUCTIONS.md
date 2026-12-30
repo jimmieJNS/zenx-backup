@@ -16,3 +16,9 @@ Update any cron path to `zc_plugins/ZenxBackup/v1.0.1/admin/zenx_backup_cron.php
 ## v1.0.4 (2026-12-23)
 
 Compatibility widened to Zen Cart 2.0.0-2.2.3 (PHP 8.0+). Installer configuration key writes/deletes now fall back to direct DB writes on 2.0.0. No settings or data changes; upgrade via Plugin Manager as usual and delete the old version folder afterwards.
+
+
+## v1.0.5 (2026-12-30)
+
+- Direct-access guards: opening a plugin PHP file by its web address now shows "Illegal Access" instead of a server error.
+- Uninstall now removes the plugin's Configuration section once its settings are deleted (a shared section is kept while another plugin still uses it), so no empty section is left behind.

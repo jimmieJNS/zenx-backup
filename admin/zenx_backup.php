@@ -1,4 +1,5 @@
 <?php
+if (!defined('IS_ADMIN_FLAG') && !is_file('includes/application_top.php')) { die('Illegal Access'); }
 
 // Legacy function-name aliases (pre-rename) for companion code.
 if (!function_exists('jns_bk_e')) { function jns_bk_e($s) { return zenx_bk_e($s); } }
@@ -224,7 +225,7 @@ body.zenx-admin-skin.zenx-dark .zenx-bk-admin .zbk-savebar.zbk-dirty-on .zbk-dir
 <div class="container-fluid zenx-bk-admin">
   <div class="zbk-head">
     <h1>zenX Backup</h1>
-    <span class="zbk-badge">v1.0.4</span>
+    <span class="zbk-badge">v1.0.5</span>
     <?php if ($running) : ?>
       <span class="zbk-badge zbk-badge-warn">Backup running</span>
     <?php endif; ?>
