@@ -1,4 +1,4 @@
-# zenX Backup v1.0.3 - Instructions
+# zenX Backup v1.0.4 - Instructions
 
 1. Copy `ZenxBackup` into `zc_plugins/` so the plugin lives at `zc_plugins/ZenxBackup/v1.0.3/`.
 2. Install **zenX Backup** from Admin > Plugins > Plugin Manager.
@@ -12,3 +12,7 @@ Copy the new `ZenxBackup` folder into `zc_plugins/`, upgrade in Admin > Plugins 
 
 Copy the `ZenxBackup` folder into `zc_plugins/`, then install **zenX Backup** v1.0.1 from Admin > Plugins > Plugin Manager. Do not uninstall the old plugin first. The installer migrates the old registration, admin page and profile grants; configuration keys, settings and data are unchanged. Once v1.0.1 shows installed and enabled, delete the old plugin folder from `zc_plugins/`.
 Update any cron path to `zc_plugins/ZenxBackup/v1.0.1/admin/zenx_backup_cron.php --check`.
+
+## v1.0.4 (2026-12-23)
+
+Compatibility widened to Zen Cart 2.0.0-2.2.3 (PHP 8.0+). Installer configuration key writes/deletes now fall back to direct DB writes on 2.0.0. No settings or data changes; upgrade via Plugin Manager as usual and delete the old version folder afterwards.

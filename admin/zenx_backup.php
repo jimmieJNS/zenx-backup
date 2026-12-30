@@ -224,7 +224,7 @@ body.zenx-admin-skin.zenx-dark .zenx-bk-admin .zbk-savebar.zbk-dirty-on .zbk-dir
 <div class="container-fluid zenx-bk-admin">
   <div class="zbk-head">
     <h1>zenX Backup</h1>
-    <span class="zbk-badge">v1.0.3</span>
+    <span class="zbk-badge">v1.0.4</span>
     <?php if ($running) : ?>
       <span class="zbk-badge zbk-badge-warn">Backup running</span>
     <?php endif; ?>
